@@ -1,0 +1,35 @@
+name: seed-fuxi
+
+# Blank APFS Data seed for fuxi (iPhone17,1 / d93ap), built on a macOS runner
+# because only Apple's hdiutil produces a container the iPadOS 27 APFS kext accepts.
+on:
+  workflow_dispatch:
+    inputs:
+      mib:
+        description: 'APFS Data container size in MiB (64..2048)'
+        required: false
+        default: '512'
+
+jobs:
+  seed:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Create blank APFS Data seed
+        run: |
+          python3 scripts/seed_fuxi.py --mib "${{ inputs.mib || '512' }}" --output out/owner-data.dbr
+      - name: Report
+        run: |
+          ls -la out/
+          echo "--- uuid ---"
+          cat out/owner-data.dbr.uuid.txt
+          shasum -a 256 out/owner-data.dbr | tee out/owner-data.dbr.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuxi-data-seed
+          path: out/
+          if-no-files-found: error
